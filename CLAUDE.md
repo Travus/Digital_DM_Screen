@@ -208,6 +208,12 @@ the owning window, which applies it as its own. Applying it locally would produc
 a change the merge silently discards — the reads work either way, which is
 exactly what would make that hard to notice.
 
+**Replacing the document brings the screens with it.** New and Open both end in
+`announceDocument`, which syncs the windows after it tells them. Secondary ids
+are minted per layout, so without that the last layout's players' screen stayed
+up drawing a document it was not in, and the new one's never opened until the
+stale window was closed by hand.
+
 **Replacement and a peer's edit are different messages.** `document:changed` is
 New or Open, and resets what the window was looking at. `document:peer` is the
 same document moved by another window, and keeps `maximizedNodeId` and
@@ -1178,7 +1184,7 @@ paths distinct.
   also settable per step, to reach past the window being photographed
 - `settle` — extra dwell before capture
 - `expect` — **required**: a bare array of selectors that must be present, or the
-  long form taking `found`, `missing`, `text` and `metrics`
+  long form taking `found`, `missing`, `text`, `metrics` and `windows`
 
 **The shorthand fields are sugar for `steps`, desugared in the driver.** There is
 one executor in `src/main/index.ts` and one list for it to read, so the two
@@ -1239,6 +1245,10 @@ for the Notes mirror, whose whole correctness is that it agrees with the textare
 over it about where a glyph goes. A drifted mirror is present, visible and reads
 correctly, so `found` and `text` both pass while the caret sits a line off the
 character it is on.
+
+**`windows` is a count, and main takes it.** Every renderer holds the whole
+document, so a screen left over from the last layout is a perfectly good page,
+and nothing a selector reaches in any window can say it should have gone.
 
 The capture still happens when an expectation fails. **The screenshot is the
 diagnostic, not the verdict.**

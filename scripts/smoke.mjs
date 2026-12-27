@@ -228,6 +228,20 @@ const shots = [
       missing: ['.window-row[data-window-id="win_player"]']
     }
   },
+  // A new layout takes the players' screen away with the old one. It used to
+  // stay up, drawing a document it was no longer in, and the window a second
+  // layout wanted never opened until that stale one was closed by hand. New is
+  // the way in because Open needs a path and a menu step carries none; both go
+  // through the one function that replaces the document.
+  {
+    name: 'windows-replaced',
+    layout: twoScreens,
+    menu: 'layout:new',
+    expect: {
+      found: ['.picker'],
+      windows: 1
+    }
+  },
   // The second screen, photographed. Its bar carries the switcher and nothing
   // else — no New, Open, Save or Save As, which is the point of a window the
   // players can see.
@@ -242,7 +256,10 @@ const shots = [
         '.table.resizable'
       ],
       missing: ['.topbar-actions', '.layout-name'],
-      text: ['Player screen']
+      text: ['Player screen'],
+      // The count `windows-replaced` takes down to one, so that one cannot pass
+      // by counting nothing.
+      windows: 2
     }
   },
   // The secondary window's own name is a rename field, not a label. Reaching it
@@ -2273,6 +2290,10 @@ async function seedSession(shot) {
  * agrees with the textarea over it about where a glyph goes: a mirror that has
  * drifted is present, visible, and reads correctly, so `found` and `text` both
  * pass while the caret sits a line away from the character it is on.
+ *
+ * `windows` is the other: how many windows main has open. It is checked in main
+ * rather than in a page, because a window that should have gone is still a
+ * perfectly good page — every renderer holds the whole document.
  */
 function normaliseExpect(expect, name) {
   if (!expect) throw new Error(`shot "${name}" declares no expect`)
@@ -2286,7 +2307,11 @@ function normaliseExpect(expect, name) {
     (spec.found?.length ?? 0) +
     (spec.missing?.length ?? 0) +
     (spec.text?.length ?? 0) +
-    (spec.metrics?.length ?? 0)
+    (spec.metrics?.length ?? 0) +
+    (spec.windows === undefined ? 0 : 1)
+  if (spec.windows !== undefined && !Number.isInteger(spec.windows)) {
+    throw new Error(`shot "${name}" expects a window count that is not a whole number`)
+  }
   if (!total) throw new Error(`shot "${name}" declares an empty expect`)
   return spec
 }
