@@ -11,7 +11,7 @@
  * the built app with the step list in the environment, and decides what the
  * output means. This side executes the steps and reports.
  */
-import { app, type BrowserWindow } from 'electron'
+import { app, BrowserWindow } from 'electron'
 import { writeFile } from 'node:fs/promises'
 import { isUniformFrame } from './smokeFrame'
 
@@ -444,9 +444,17 @@ const EXPECT_POLL_MS = 150
  */
 async function checkExpectations(window: BrowserWindow, spec: string): Promise<string[]> {
   const deadline = Date.now() + EXPECT_TIMEOUT_MS
+  // Which windows exist is main's to answer, not a renderer's: every renderer
+  // holds the whole document, so a stale screen left over from the last layout
+  // draws nothing on this one that a selector could catch.
+  const { windows: wanted } = JSON.parse(spec) as { windows?: number }
   for (;;) {
-    const failures = (await window.webContents.executeJavaScript(
-      `(() => {
+    const open = BrowserWindow.getAllWindows().filter((other) => !other.isDestroyed()).length
+    const counted =
+      wanted === undefined || open === wanted ? [] : [`${open} windows open, not ${wanted}`]
+    const failures = counted.concat(
+      (await window.webContents.executeJavaScript(
+        `(() => {
         const spec = ${spec}
         const failed = []
         // Present *and* laid out. A display:none match would otherwise
@@ -498,7 +506,8 @@ async function checkExpectations(window: BrowserWindow, spec: string): Promise<s
         }
         return failed
       })()`
-    )) as string[]
+      )) as string[]
+    )
 
     if (!failures.length || Date.now() >= deadline) return failures
     await wait(EXPECT_POLL_MS)

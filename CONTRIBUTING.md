@@ -64,6 +64,12 @@ expect: {
 }
 ```
 
+It also takes `windows`, the number of windows main has open. A screen that should have closed still renders a correct page, so only main can see that it is there:
+
+```js
+expect: { found: ['.picker'], windows: 1 }
+```
+
 A shot drives the UI with `menu`, `click`, `press`, `type`, `select`, `wheel` and `hover`, which run in that fixed order. When the behaviour under test *is* a transition, two inputs deep or two of one kind, write them out as `steps` instead: an ordered list of the same actions plus `wait`:
 
 ```js

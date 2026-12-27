@@ -107,9 +107,20 @@ async function writeLayoutFile(path: string, doc: LayoutDoc): Promise<void> {
 
 /* --------------------------------------------------------------- document */
 
-/** A different document entirely, so the renderer redraws from scratch. */
+/**
+ * A different document entirely, so the renderers redraw from scratch and the
+ * screens follow.
+ *
+ * The screens are the half that used to be left out. Secondary window ids are
+ * minted per layout, so going from one two-screen layout to another leaves the
+ * old players' screen on show, drawing a document it is not in, while the new
+ * one's never opens — until that stale window is closed and the sync it sets
+ * off finally catches up. Told first and synced after, so a window being
+ * opened here reads the document at preload rather than also being sent it.
+ */
 function announceDocument(snapshot: DocumentSnapshot): void {
   broadcast('document:changed', snapshot)
+  syncWindows()
 }
 
 /**
