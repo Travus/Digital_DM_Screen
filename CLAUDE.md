@@ -1330,6 +1330,12 @@ window and not all of them: the steps and the capture belong to a single
 renderer, and installing the hook everywhere would have each of them fire the
 step list and race to exit the app.
 
+**The steps wait for every window to show, and then focus the driven one.**
+`show()` takes the focus, and `waitForReady` watches only the driven window, so
+a primary that finished loading after a click on the second screen took the
+focus from it — and a rename field, which commits on blur, closed by itself.
+Closing on blur is the app being right. The race was the harness's.
+
 **The `text` check reads `innerText`, which is the text as *rendered*.** A
 heading uppercased in CSS is matched as "CLOSED", not "Closed", and the value of
 an input is not in it at all — every number on an initiative row is invisible to

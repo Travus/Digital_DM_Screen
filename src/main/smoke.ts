@@ -385,6 +385,36 @@ async function waitForReady(window: BrowserWindow): Promise<void> {
   console.log('[renderer:error] the app never finished restoring its session')
 }
 
+/** Backstop for a window that never shows, so a stuck one costs seconds, not the shot. */
+const SHOWN_TIMEOUT_MS = 5000
+
+/**
+ * Hold the steps until every window is on screen, then put the focus on the one
+ * being driven.
+ *
+ * Each window shows itself on its own `ready-to-show`, and `show()` takes the
+ * focus. `waitForReady` only watches the driven window, so on a two-screen
+ * layout under load the primary could finish loading *after* a step had already
+ * clicked in the second one — and take the focus away from it. A field that
+ * commits on blur then closes on its own: `windows-secondary-rename` opened the
+ * rename field, lost it, and failed now and then in a full suite. Holding the
+ * primary's `show()` back by a random delay of up to 1.5 s failed half of
+ * sixteen runs without this wait and none with it.
+ *
+ * Closing on blur is right for the app, since that is what alt-tabbing away
+ * does. What was wrong is a shot whose window lost the focus to a load that
+ * nobody asked for.
+ */
+async function focusOnceAllShown(window: BrowserWindow): Promise<void> {
+  const deadline = Date.now() + SHOWN_TIMEOUT_MS
+  const hidden = (): BrowserWindow[] =>
+    BrowserWindow.getAllWindows().filter((other) => !other.isDestroyed() && !other.isVisible())
+  while (hidden().length && Date.now() < deadline) await wait(READY_POLL_MS)
+  if (hidden().length)
+    console.log('[smoke:retry] a window had still not shown when the steps began')
+  window.focus()
+}
+
 /**
  * Wait for the window to paint what the DOM now says, right before a capture.
  *
@@ -588,6 +618,7 @@ export function installSmokeHook(
     void (async () => {
       try {
         await waitForReady(window)
+        await focusOnceAllShown(window)
 
         // Everything the shot does before the capture, in the order it declared.
         // The driver has already validated the list and desugared the shorthand
