@@ -1,6 +1,9 @@
 version: 2
 
 updates:
+  # `labels` replaces Dependabot's defaults. Without it, each ecosystem adds a
+  # language label of its own, so every entry here needs one.
+
   # Nothing in the repo pins or references an action version, so a stale one
   # never fails a build — it surfaces as a deprecation warning in a log nobody
   # opens. Monthly is plenty: actions move slowly, and a stale one is a warning
@@ -9,6 +12,8 @@ updates:
     directory: '/'
     schedule:
       interval: monthly
+    labels:
+      - 'type: dependencies'
     groups:
       actions:
         patterns: ['*']
@@ -22,16 +27,22 @@ updates:
     directory: '/docker'
     schedule:
       interval: monthly
+    labels:
+      - 'type: dependencies'
 
   - package-ecosystem: docker-compose
     directory: '/'
     schedule:
       interval: monthly
+    labels:
+      - 'type: dependencies'
 
   - package-ecosystem: npm
     directory: '/'
     schedule:
       interval: weekly
+    labels:
+      - 'type: dependencies'
     open-pull-requests-limit: 5
 
     groups:
